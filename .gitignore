@@ -5,3 +5,4 @@ DerivedDataCache/
 Build/
 .vs/
 *.sln
+.vsconfig
