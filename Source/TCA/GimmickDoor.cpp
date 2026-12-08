@@ -1,7 +1,7 @@
 
-
 #include "GimmickDoor.h"
 #include "Components/StaticMeshComponent.h"
+#include "Camera/CameraComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
 AGimmickDoor::AGimmickDoor()
@@ -28,6 +28,11 @@ AGimmickDoor::AGimmickDoor()
 	{
 		DoorMesh->SetMaterial(0, ShapeMaterial.Object);
 	}
+
+	FocusCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FocusCamera"));
+	FocusCamera->SetupAttachment(SceneRoot);
+	FocusCamera->SetRelativeLocation(FVector(0.0f, -600.0f, 300.0f));
+	FocusCamera->SetRelativeRotation(FRotator(-15.0f, 90.0f, 0.0f));
 }
 
 void AGimmickDoor::BeginPlay()

@@ -7,6 +7,7 @@
 #include "GimmickDoor.generated.h"
 
 class UStaticMeshComponent;
+class UCameraComponent;
 
 UCLASS()
 class AGimmickDoor : public AActor, public IGimmickInterface
@@ -27,6 +28,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "Door")
 	TObjectPtr<UStaticMeshComponent> DoorMesh;
+
+	UPROPERTY(VisibleAnywhere, Category = "Door")
+	TObjectPtr<UCameraComponent> FocusCamera;
 
 	UPROPERTY(EditAnywhere, Category = "Door")
 	FVector OpenOffset = FVector(0.0f, 0.0f, 290.0f);

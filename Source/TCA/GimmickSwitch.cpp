@@ -1,11 +1,12 @@
 
-
 #include "GimmickSwitch.h"
 #include "GimmickInterface.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/BoxComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
 AGimmickSwitch::AGimmickSwitch()
@@ -17,6 +18,7 @@ AGimmickSwitch::AGimmickSwitch()
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> ShapeMaterial(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 
 	BaseMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BaseMesh"));
@@ -77,21 +79,30 @@ void AGimmickSwitch::Toggle()
 
 void AGimmickSwitch::SetSwitchState(bool bNewIsOn)
 {
-	if (bIsOn == bNewIsOn)
+
+	if (bIsOn == bNewIsOn || bIsFocusing)
 	{
 		return;
 	}
 
 	bIsOn = bNewIsOn;
 	UpdateVisual();
-	NotifyTargets();
+
+	if (bFocusOnGimmick && Targets.Num() > 0)
+	{
+
+		StartFocus();
+	}
+	else
+	{
+		NotifyTargets();
+	}
 }
 
 void AGimmickSwitch::OnTriggerBeginOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
 	UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
 	bool bFromSweep, const FHitResult& SweepResult)
 {
-
 	const APawn* Pawn = Cast<APawn>(OtherActor);
 	if (Pawn == nullptr || !Pawn->IsPlayerControlled())
 	{
@@ -103,7 +114,6 @@ void AGimmickSwitch::OnTriggerBeginOverlap(UPrimitiveComponent* OverlappedComp, 
 
 void AGimmickSwitch::UpdateVisual()
 {
-
 	const FVector Offset = bIsOn ? FVector(0.0f, 0.0f, -PressDepth) : FVector::ZeroVector;
 	ButtonMesh->SetRelativeLocation(ButtonDefaultLocation + Offset);
 
@@ -115,12 +125,101 @@ void AGimmickSwitch::UpdateVisual()
 
 void AGimmickSwitch::NotifyTargets()
 {
-
 	for (AActor* Target : Targets)
 	{
-		if (Target && Target->Implements<UGimmickInterface>())
-		{
-			IGimmickInterface::Execute_OnSwitchChanged(Target, bIsOn);
-		}
+		NotifyTarget(Target);
 	}
+}
+
+void AGimmickSwitch::NotifyTarget(AActor* Target)
+{
+	if (Target && Target->Implements<UGimmickInterface>())
+	{
+		IGimmickInterface::Execute_OnSwitchChanged(Target, bIsOn);
+	}
+}
+
+
+void AGimmickSwitch::StartFocus()
+{
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (PC == nullptr)
+	{
+		NotifyTargets();
+		return;
+	}
+
+	bIsFocusing = true;
+	FocusController = PC;
+	FocusIndex = 0;
+
+	PC->SetIgnoreMoveInput(true);
+	PC->SetIgnoreLookInput(true);
+
+	FocusNextTarget();
+}
+
+void AGimmickSwitch::FocusNextTarget()
+{
+	APlayerController* PC = FocusController.Get();
+	if (PC == nullptr)
+	{
+		FinishFocus();
+		return;
+	}
+
+	while (Targets.IsValidIndex(FocusIndex) &&
+		(Targets[FocusIndex] == nullptr || !Targets[FocusIndex]->Implements<UGimmickInterface>()))
+	{
+		++FocusIndex;
+	}
+
+	if (!Targets.IsValidIndex(FocusIndex))
+	{
+		EndFocus();
+		return;
+	}
+
+	PC->SetViewTargetWithBlend(Targets[FocusIndex], CameraBlendTime, VTBlend_Cubic);
+
+	GetWorldTimerManager().SetTimer(FocusTimer, this, &AGimmickSwitch::OnCameraArrived, CameraBlendTime, false);
+}
+
+void AGimmickSwitch::OnCameraArrived()
+{
+	NotifyTarget(Targets[FocusIndex]);
+
+	GetWorldTimerManager().SetTimer(FocusTimer, this, &AGimmickSwitch::OnHoldFinished, HoldTime, false);
+}
+
+void AGimmickSwitch::OnHoldFinished()
+{
+	++FocusIndex;
+	FocusNextTarget();
+}
+
+void AGimmickSwitch::EndFocus()
+{
+	APlayerController* PC = FocusController.Get();
+	if (PC == nullptr)
+	{
+		FinishFocus();
+		return;
+	}
+
+	PC->SetViewTargetWithBlend(PC->GetPawn(), CameraBlendTime, VTBlend_Cubic);
+
+	GetWorldTimerManager().SetTimer(FocusTimer, this, &AGimmickSwitch::FinishFocus, CameraBlendTime, false);
+}
+
+void AGimmickSwitch::FinishFocus()
+{
+	if (APlayerController* PC = FocusController.Get())
+	{
+		PC->SetIgnoreMoveInput(false);
+		PC->SetIgnoreLookInput(false);
+	}
+
+	FocusController.Reset();
+	bIsFocusing = false;
 }

@@ -8,6 +8,7 @@
 class UStaticMeshComponent;
 class UBoxComponent;
 class UMaterialInstanceDynamic;
+class APlayerController;
 
 UCLASS()
 class AGimmickSwitch : public AActor
@@ -53,6 +54,15 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Switch")
 	FLinearColor OnColor = FLinearColor(0.1f, 1.0f, 0.2f);
 
+	UPROPERTY(EditAnywhere, Category = "Switch|Focus")
+	bool bFocusOnGimmick = true;
+
+	UPROPERTY(EditAnywhere, Category = "Switch|Focus", meta = (ClampMin = "0.05"))
+	float CameraBlendTime = 0.6f;
+
+	UPROPERTY(EditAnywhere, Category = "Switch|Focus", meta = (ClampMin = "0.05"))
+	float HoldTime = 1.5f;
+
 private:
 	UFUNCTION()
 	void OnTriggerBeginOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
@@ -63,8 +73,22 @@ private:
 
 	void NotifyTargets();
 
+	void NotifyTarget(AActor* Target);
+
+	void StartFocus();
+	void FocusNextTarget();
+	void OnCameraArrived();
+	void OnHoldFinished();
+	void EndFocus();
+	void FinishFocus();
+
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> ButtonMaterial;
 
 	FVector ButtonDefaultLocation;
+
+	bool bIsFocusing = false;
+	int32 FocusIndex = 0;
+	FTimerHandle FocusTimer;
+	TWeakObjectPtr<APlayerController> FocusController;
 };
