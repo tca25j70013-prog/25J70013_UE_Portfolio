@@ -2,15 +2,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameFramework/Actor.h"
-#include "GimmickInterface.h"
+#include "GimmickBase.h"
 #include "GimmickDoor.generated.h"
 
 class UStaticMeshComponent;
 class UCameraComponent;
 
 UCLASS()
-class AGimmickDoor : public AActor, public IGimmickInterface
+class AGimmickDoor : public AGimmickBase
 {
 	GENERATED_BODY()
 
@@ -18,10 +17,10 @@ public:
 	AGimmickDoor();
 	virtual void Tick(float DeltaTime) override;
 
-	virtual void OnSwitchChanged_Implementation(bool bIsOn) override;
-
 protected:
 	virtual void BeginPlay() override;
+
+	virtual void OnActivationChanged(bool bNewActive, bool bInstant) override;
 
 	UPROPERTY(VisibleAnywhere, Category = "Door")
 	TObjectPtr<USceneComponent> SceneRoot;
@@ -39,6 +38,9 @@ protected:
 	float MoveTime = 1.0f;
 
 private:
+
+	void ApplyDoorPosition();
+
 	FVector ClosedLocation;
 
 	float CurrentAlpha = 0.0f;

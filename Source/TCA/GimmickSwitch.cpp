@@ -18,7 +18,6 @@ AGimmickSwitch::AGimmickSwitch()
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> ShapeMaterial(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 
 	BaseMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BaseMesh"));
@@ -53,6 +52,19 @@ AGimmickSwitch::AGimmickSwitch()
 	Trigger->SetCollisionProfileName(TEXT("OverlapAllDynamic"));
 }
 
+void AGimmickSwitch::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+
+	for (AActor* Target : Targets)
+	{
+		if (Target && Target->Implements<UGimmickInterface>())
+		{
+			IGimmickInterface::Execute_RegisterSwitch(Target, this);
+		}
+	}
+}
+
 void AGimmickSwitch::BeginPlay()
 {
 	Super::BeginPlay();
@@ -69,7 +81,6 @@ void AGimmickSwitch::BeginPlay()
 	Trigger->OnComponentBeginOverlap.AddDynamic(this, &AGimmickSwitch::OnTriggerBeginOverlap);
 
 	UpdateVisual();
-	NotifyTargets();
 }
 
 void AGimmickSwitch::Toggle()
@@ -79,7 +90,6 @@ void AGimmickSwitch::Toggle()
 
 void AGimmickSwitch::SetSwitchState(bool bNewIsOn)
 {
-
 	if (bIsOn == bNewIsOn || bIsFocusing)
 	{
 		return;
@@ -90,7 +100,6 @@ void AGimmickSwitch::SetSwitchState(bool bNewIsOn)
 
 	if (bFocusOnGimmick && Targets.Num() > 0)
 	{
-
 		StartFocus();
 	}
 	else
@@ -133,9 +142,10 @@ void AGimmickSwitch::NotifyTargets()
 
 void AGimmickSwitch::NotifyTarget(AActor* Target)
 {
+
 	if (Target && Target->Implements<UGimmickInterface>())
 	{
-		IGimmickInterface::Execute_OnSwitchChanged(Target, bIsOn);
+		IGimmickInterface::Execute_OnSwitchChanged(Target, this, bIsOn);
 	}
 }
 
@@ -187,6 +197,7 @@ void AGimmickSwitch::FocusNextTarget()
 
 void AGimmickSwitch::OnCameraArrived()
 {
+
 	NotifyTarget(Targets[FocusIndex]);
 
 	GetWorldTimerManager().SetTimer(FocusTimer, this, &AGimmickSwitch::OnHoldFinished, HoldTime, false);

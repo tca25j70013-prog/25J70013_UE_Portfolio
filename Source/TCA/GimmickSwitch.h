@@ -24,7 +24,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Switch")
 	void SetSwitchState(bool bNewIsOn);
 
+	UFUNCTION(BlueprintPure, Category = "Switch")
+	bool IsOn() const { return bIsOn; }
+
 protected:
+
+	virtual void PostInitializeComponents() override;
+
 	virtual void BeginPlay() override;
 
 	UPROPERTY(VisibleAnywhere, Category = "Switch")
@@ -70,11 +76,8 @@ private:
 		bool bFromSweep, const FHitResult& SweepResult);
 
 	void UpdateVisual();
-
 	void NotifyTargets();
-
 	void NotifyTarget(AActor* Target);
-
 	void StartFocus();
 	void FocusNextTarget();
 	void OnCameraArrived();

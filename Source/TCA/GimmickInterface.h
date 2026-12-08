@@ -5,6 +5,8 @@
 #include "UObject/Interface.h"
 #include "GimmickInterface.generated.h"
 
+class AGimmickSwitch;
+
 UINTERFACE(MinimalAPI, Blueprintable)
 class UGimmickInterface : public UInterface
 {
@@ -16,7 +18,9 @@ class IGimmickInterface
 	GENERATED_BODY()
 
 public:
-	// スイッチのON/OFFが切り替わったときに呼ばれる
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Gimmick")
-	void OnSwitchChanged(bool bIsOn);
+	void RegisterSwitch(AGimmickSwitch* Switch);
+
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Gimmick")
+	void OnSwitchChanged(AGimmickSwitch* Switch, bool bIsOn);
 };

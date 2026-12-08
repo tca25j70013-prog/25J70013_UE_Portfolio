@@ -37,13 +37,22 @@ AGimmickDoor::AGimmickDoor()
 
 void AGimmickDoor::BeginPlay()
 {
-	Super::BeginPlay();
 	ClosedLocation = DoorMesh->GetRelativeLocation();
+
+	Super::BeginPlay();
 }
 
-void AGimmickDoor::OnSwitchChanged_Implementation(bool bIsOn)
+void AGimmickDoor::OnActivationChanged(bool bNewActive, bool bInstant)
 {
-	TargetAlpha = bIsOn ? 1.0f : 0.0f;
+	TargetAlpha = bNewActive ? 1.0f : 0.0f;
+
+	if (bInstant)
+	{
+		CurrentAlpha = TargetAlpha;
+		ApplyDoorPosition();
+		return;
+	}
+
 	SetActorTickEnabled(true);
 }
 
@@ -52,12 +61,16 @@ void AGimmickDoor::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	CurrentAlpha = FMath::FInterpConstantTo(CurrentAlpha, TargetAlpha, DeltaTime, 1.0f / MoveTime);
-
-	const float Eased = FMath::InterpEaseInOut(0.0f, 1.0f, CurrentAlpha, 2.0f);
-	DoorMesh->SetRelativeLocation(ClosedLocation + OpenOffset * Eased);
+	ApplyDoorPosition();
 
 	if (FMath::IsNearlyEqual(CurrentAlpha, TargetAlpha))
 	{
 		SetActorTickEnabled(false);
 	}
+}
+
+void AGimmickDoor::ApplyDoorPosition()
+{
+	const float Eased = FMath::InterpEaseInOut(0.0f, 1.0f, CurrentAlpha, 2.0f);
+	DoorMesh->SetRelativeLocation(ClosedLocation + OpenOffset * Eased);
 }
