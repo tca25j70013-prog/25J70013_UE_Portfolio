@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "InteractableInterface.h"
 #include "GimmickSwitch.generated.h"
 
 class UStaticMeshComponent;
@@ -13,16 +14,21 @@ UENUM(BlueprintType)
 enum class ESwitchType : uint8
 {
 	Toggle   UMETA(DisplayName = "Toggle"),
-	Pressure UMETA(DisplayName = "Pressure")
+	Pressure UMETA(DisplayName = "Pressure"),
+	Interact UMETA(DisplayName = "Interact")
 };
 
 UCLASS()
-class AGimmickSwitch : public AActor
+class AGimmickSwitch : public AActor, public IInteractableInterface
 {
 	GENERATED_BODY()
 
 public:
 	AGimmickSwitch();
+
+	virtual bool CanInteract_Implementation(AActor* Interactor) const override;
+	virtual void Interact_Implementation(AActor* Interactor) override;
+	virtual FText GetInteractText_Implementation() const override;
 
 	UFUNCTION(BlueprintCallable, Category = "Switch")
 	void Toggle();

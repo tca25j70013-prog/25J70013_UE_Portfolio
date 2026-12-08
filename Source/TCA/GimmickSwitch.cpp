@@ -82,7 +82,7 @@ void AGimmickSwitch::BeginPlay()
 	{
 		GetWorldTimerManager().SetTimer(PressureTimer, this, &AGimmickSwitch::CheckPressure, PressureCheckInterval, true);
 	}
-	else
+	else if (SwitchType == ESwitchType::Toggle)
 	{
 		Trigger->OnComponentBeginOverlap.AddDynamic(this, &AGimmickSwitch::OnTriggerBeginOverlap);
 	}
@@ -93,6 +93,23 @@ void AGimmickSwitch::BeginPlay()
 void AGimmickSwitch::Toggle()
 {
 	SetSwitchState(!bIsOn);
+}
+
+bool AGimmickSwitch::CanInteract_Implementation(AActor* Interactor) const
+{
+	return SwitchType == ESwitchType::Interact && !bIsFocusing;
+}
+
+void AGimmickSwitch::Interact_Implementation(AActor* Interactor)
+{
+	Toggle();
+}
+
+FText AGimmickSwitch::GetInteractText_Implementation() const
+{
+	return bIsOn
+		? NSLOCTEXT("GimmickSwitch", "TurnOff", "TURN OFF")
+		: NSLOCTEXT("GimmickSwitch", "TurnOn", "TURN ON");
 }
 
 void AGimmickSwitch::SetSwitchState(bool bNewIsOn)
