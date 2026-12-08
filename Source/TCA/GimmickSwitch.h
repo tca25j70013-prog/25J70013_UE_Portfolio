@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "CoreMinimal.h"
@@ -9,6 +8,13 @@ class UStaticMeshComponent;
 class UBoxComponent;
 class UMaterialInstanceDynamic;
 class APlayerController;
+
+UENUM(BlueprintType)
+enum class ESwitchType : uint8
+{
+	Toggle   UMETA(DisplayName = "Toggle"),
+	Pressure UMETA(DisplayName = "Pressure")
+};
 
 UCLASS()
 class AGimmickSwitch : public AActor
@@ -28,9 +34,7 @@ public:
 	bool IsOn() const { return bIsOn; }
 
 protected:
-
 	virtual void PostInitializeComponents() override;
-
 	virtual void BeginPlay() override;
 
 	UPROPERTY(VisibleAnywhere, Category = "Switch")
@@ -49,6 +53,9 @@ protected:
 	TArray<TObjectPtr<AActor>> Targets;
 
 	UPROPERTY(EditAnywhere, Category = "Switch")
+	ESwitchType SwitchType = ESwitchType::Toggle;
+
+	UPROPERTY(EditAnywhere, Category = "Switch")
 	bool bIsOn = false;
 
 	UPROPERTY(EditAnywhere, Category = "Switch")
@@ -60,8 +67,14 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Switch")
 	FLinearColor OnColor = FLinearColor(0.1f, 1.0f, 0.2f);
 
+	UPROPERTY(EditAnywhere, Category = "Switch|Pressure", meta = (ClampMin = "0.02"))
+	float PressureCheckInterval = 0.1f;
+
 	UPROPERTY(EditAnywhere, Category = "Switch|Focus")
 	bool bFocusOnGimmick = true;
+
+	UPROPERTY(EditAnywhere, Category = "Switch|Focus")
+	bool bFocusOnlyWhenTurnedOn = false;
 
 	UPROPERTY(EditAnywhere, Category = "Switch|Focus", meta = (ClampMin = "0.05"))
 	float CameraBlendTime = 0.6f;
@@ -75,9 +88,13 @@ private:
 		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
 		bool bFromSweep, const FHitResult& SweepResult);
 
+	void CheckPressure();
+	bool IsPressed() const;
+
 	void UpdateVisual();
 	void NotifyTargets();
 	void NotifyTarget(AActor* Target);
+
 	void StartFocus();
 	void FocusNextTarget();
 	void OnCameraArrived();
@@ -93,5 +110,6 @@ private:
 	bool bIsFocusing = false;
 	int32 FocusIndex = 0;
 	FTimerHandle FocusTimer;
+	FTimerHandle PressureTimer;
 	TWeakObjectPtr<APlayerController> FocusController;
 };

@@ -1,4 +1,3 @@
-
 #include "GimmickSwitch.h"
 #include "GimmickInterface.h"
 #include "Components/StaticMeshComponent.h"
@@ -7,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
+#include "Engine/OverlapResult.h"
 #include "UObject/ConstructorHelpers.h"
 
 AGimmickSwitch::AGimmickSwitch()
@@ -78,7 +78,14 @@ void AGimmickSwitch::BeginPlay()
 		BaseMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.05f, 0.05f, 0.05f));
 	}
 
-	Trigger->OnComponentBeginOverlap.AddDynamic(this, &AGimmickSwitch::OnTriggerBeginOverlap);
+	if (SwitchType == ESwitchType::Pressure)
+	{
+		GetWorldTimerManager().SetTimer(PressureTimer, this, &AGimmickSwitch::CheckPressure, PressureCheckInterval, true);
+	}
+	else
+	{
+		Trigger->OnComponentBeginOverlap.AddDynamic(this, &AGimmickSwitch::OnTriggerBeginOverlap);
+	}
 
 	UpdateVisual();
 }
@@ -98,7 +105,9 @@ void AGimmickSwitch::SetSwitchState(bool bNewIsOn)
 	bIsOn = bNewIsOn;
 	UpdateVisual();
 
-	if (bFocusOnGimmick && Targets.Num() > 0)
+	const bool bShouldFocus = bFocusOnGimmick && Targets.Num() > 0 && (bIsOn || !bFocusOnlyWhenTurnedOn);
+
+	if (bShouldFocus)
 	{
 		StartFocus();
 	}
@@ -119,6 +128,52 @@ void AGimmickSwitch::OnTriggerBeginOverlap(UPrimitiveComponent* OverlappedComp, 
 	}
 
 	Toggle();
+}
+
+void AGimmickSwitch::CheckPressure()
+{
+	if (bIsFocusing)
+	{
+		return;
+	}
+
+	SetSwitchState(IsPressed());
+}
+
+bool AGimmickSwitch::IsPressed() const
+{
+	FCollisionObjectQueryParams ObjectParams;
+	ObjectParams.AddObjectTypesToQuery(ECC_PhysicsBody);
+	ObjectParams.AddObjectTypesToQuery(ECC_Pawn);
+	ObjectParams.AddObjectTypesToQuery(ECC_WorldDynamic);
+
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(PressureSwitch), false, this);
+
+	TArray<FOverlapResult> Overlaps;
+	GetWorld()->OverlapMultiByObjectType(
+		Overlaps,
+		Trigger->GetComponentLocation(),
+		Trigger->GetComponentQuat(),
+		ObjectParams,
+		FCollisionShape::MakeBox(Trigger->GetScaledBoxExtent()),
+		QueryParams);
+
+	for (const FOverlapResult& Overlap : Overlaps)
+	{
+		const UPrimitiveComponent* Component = Overlap.GetComponent();
+		if (Component && Component->IsSimulatingPhysics())
+		{
+			return true;
+		}
+
+		const APawn* Pawn = Cast<APawn>(Overlap.GetActor());
+		if (Pawn && Pawn->IsPlayerControlled())
+		{
+			return true;
+		}
+	}
+
+	return false;
 }
 
 void AGimmickSwitch::UpdateVisual()
@@ -142,13 +197,11 @@ void AGimmickSwitch::NotifyTargets()
 
 void AGimmickSwitch::NotifyTarget(AActor* Target)
 {
-
 	if (Target && Target->Implements<UGimmickInterface>())
 	{
 		IGimmickInterface::Execute_OnSwitchChanged(Target, this, bIsOn);
 	}
 }
-
 
 void AGimmickSwitch::StartFocus()
 {
@@ -197,7 +250,6 @@ void AGimmickSwitch::FocusNextTarget()
 
 void AGimmickSwitch::OnCameraArrived()
 {
-
 	NotifyTarget(Targets[FocusIndex]);
 
 	GetWorldTimerManager().SetTimer(FocusTimer, this, &AGimmickSwitch::OnHoldFinished, HoldTime, false);
