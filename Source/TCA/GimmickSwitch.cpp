@@ -120,6 +120,7 @@ void AGimmickSwitch::SetSwitchState(bool bNewIsOn)
 	}
 
 	bIsOn = bNewIsOn;
+	StopAutoOff();
 	UpdateVisual();
 
 	const bool bShouldFocus = bFocusOnGimmick && Targets.Num() > 0 && (bIsOn || !bFocusOnlyWhenTurnedOn);
@@ -131,6 +132,45 @@ void AGimmickSwitch::SetSwitchState(bool bNewIsOn)
 	else
 	{
 		NotifyTargets();
+
+		if (bIsOn)
+		{
+			StartAutoOff();
+		}
+	}
+}
+
+void AGimmickSwitch::StartAutoOff()
+{
+	if (AutoOffTime <= 0.0f)
+	{
+		return;
+	}
+
+	GetWorldTimerManager().SetTimer(AutoOffTimer, this, &AGimmickSwitch::OnAutoOff, AutoOffTime, false);
+	GetWorldTimerManager().SetTimer(BlinkTimer, this, &AGimmickSwitch::OnBlink, BlinkInterval, true);
+}
+
+void AGimmickSwitch::StopAutoOff()
+{
+	GetWorldTimerManager().ClearTimer(AutoOffTimer);
+	GetWorldTimerManager().ClearTimer(BlinkTimer);
+	bBlinkState = false;
+}
+
+void AGimmickSwitch::OnAutoOff()
+{
+	StopAutoOff();
+	SetSwitchState(false);
+}
+
+void AGimmickSwitch::OnBlink()
+{
+	bBlinkState = !bBlinkState;
+
+	if (ButtonMaterial)
+	{
+		ButtonMaterial->SetVectorParameterValue(TEXT("Color"), bBlinkState ? FLinearColor::White : OnColor);
 	}
 }
 
@@ -302,4 +342,9 @@ void AGimmickSwitch::FinishFocus()
 
 	FocusController.Reset();
 	bIsFocusing = false;
+
+	if (bIsOn)
+	{
+		StartAutoOff();
+	}
 }

@@ -7,6 +7,13 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 
+void AReticleHUD::BeginPlay()
+{
+	Super::BeginPlay();
+
+	StartTime = GetWorld()->GetTimeSeconds();
+}
+
 void AReticleHUD::DrawHUD()
 {
 	Super::DrawHUD();
@@ -18,8 +25,33 @@ void AReticleHUD::DrawHUD()
 
 	const FVector2D Center(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.5f);
 
+	if (ClearTime >= 0.0f)
+	{
+		DrawClear(Center);
+		return;
+	}
+
 	DrawReticle(Center);
 	DrawInteractPrompt(Center);
+
+	if (bShowTimer)
+	{
+		DrawTimer();
+	}
+}
+
+void AReticleHUD::ShowGameClear()
+{
+	if (ClearTime < 0.0f)
+	{
+		ClearTime = GetWorld()->GetTimeSeconds();
+	}
+}
+
+float AReticleHUD::GetElapsedTime() const
+{
+	const float EndTime = ClearTime >= 0.0f ? ClearTime : GetWorld()->GetTimeSeconds();
+	return EndTime - StartTime;
 }
 
 void AReticleHUD::DrawReticle(const FVector2D& Center)
@@ -86,4 +118,44 @@ void AReticleHUD::DrawInteractPrompt(const FVector2D& Center)
 	DrawText(Label, PromptTextColor,
 		KeyX + KeySize + Padding * 1.5f, BoxY + (BoxH - LabelH) * 0.5f,
 		Font, PromptTextScale);
+}
+
+void AReticleHUD::DrawTimer()
+{
+	UFont* Font = GEngine->GetMediumFont();
+	const FString Text = FString::Printf(TEXT("TIME  %s"), *FormatTime(GetElapsedTime()));
+	DrawShadowedText(Text, FLinearColor::White, TimerPosition.X, TimerPosition.Y, Font, TimerTextScale);
+}
+
+void AReticleHUD::DrawClear(const FVector2D& Center)
+{
+	DrawRect(ClearOverlayColor, 0.0f, 0.0f, Canvas->ClipX, Canvas->ClipY);
+
+	UFont* Font = GEngine->GetLargeFont();
+
+	const float TitleScale = 2.5f;
+	float TitleW = 0.0f;
+	float TitleH = 0.0f;
+	GetTextSize(ClearMessage, TitleW, TitleH, Font, TitleScale);
+	DrawShadowedText(ClearMessage, ClearTextColor, Center.X - TitleW * 0.5f, Center.Y - TitleH, Font, TitleScale);
+
+	const FString TimeText = FString::Printf(TEXT("TIME  %s"), *FormatTime(GetElapsedTime()));
+	const float TimeScale = 1.5f;
+	float TimeW = 0.0f;
+	float TimeH = 0.0f;
+	GetTextSize(TimeText, TimeW, TimeH, Font, TimeScale);
+	DrawShadowedText(TimeText, FLinearColor::White, Center.X - TimeW * 0.5f, Center.Y + 10.0f, Font, TimeScale);
+}
+
+void AReticleHUD::DrawShadowedText(const FString& Text, const FLinearColor& Color, float X, float Y, UFont* Font, float Scale)
+{
+	DrawText(Text, FLinearColor(0.0f, 0.0f, 0.0f, 0.8f), X + 2.0f, Y + 2.0f, Font, Scale);
+	DrawText(Text, Color, X, Y, Font, Scale);
+}
+
+FString AReticleHUD::FormatTime(float Seconds) const
+{
+	const int32 Minutes = FMath::FloorToInt(Seconds / 60.0f);
+	const float Remain = Seconds - Minutes * 60.0f;
+	return FString::Printf(TEXT("%02d:%04.1f"), Minutes, Remain);
 }

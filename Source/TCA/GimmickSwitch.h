@@ -76,6 +76,12 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Switch|Pressure", meta = (ClampMin = "0.02"))
 	float PressureCheckInterval = 0.1f;
 
+	UPROPERTY(EditAnywhere, Category = "Switch|Timer", meta = (ClampMin = "0.0"))
+	float AutoOffTime = 0.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Switch|Timer", meta = (ClampMin = "0.05"))
+	float BlinkInterval = 0.25f;
+
 	UPROPERTY(EditAnywhere, Category = "Switch|Focus")
 	bool bFocusOnGimmick = true;
 
@@ -101,6 +107,11 @@ private:
 	void NotifyTargets();
 	void NotifyTarget(AActor* Target);
 
+	void StartAutoOff();
+	void StopAutoOff();
+	void OnAutoOff();
+	void OnBlink();
+
 	void StartFocus();
 	void FocusNextTarget();
 	void OnCameraArrived();
@@ -117,5 +128,8 @@ private:
 	int32 FocusIndex = 0;
 	FTimerHandle FocusTimer;
 	FTimerHandle PressureTimer;
+	FTimerHandle AutoOffTimer;
+	FTimerHandle BlinkTimer;
+	bool bBlinkState = false;
 	TWeakObjectPtr<APlayerController> FocusController;
 };
